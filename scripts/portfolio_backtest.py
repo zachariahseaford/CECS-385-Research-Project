@@ -1,4 +1,5 @@
 """Continuous monthly classical out-of-sample backtest, gross of trading costs."""
+import argparse
 import itertools
 from pathlib import Path
 import numpy as np
@@ -10,9 +11,19 @@ import final_walkforward_qaoa as q
 
 OUT=Path("results/final_extension")
 
-def main():
+def summarize_returns(returns):
+    wealth = (1 + returns).cumprod()
+    summary = pd.DataFrame({
+        'total_return': wealth.iloc[-1] - 1,
+        'annualized_volatility': returns.std() * np.sqrt(12),
+        'annualized_sharpe_rf_zero': returns.mean() / returns.std().replace(0, np.nan) * np.sqrt(12),
+    })
+    return wealth, summary
+
+
+def main(monthly_csv=None):
     OUT.mkdir(parents=True,exist_ok=True)
-    monthly=q.fetch_prices()
+    monthly=q.fetch_prices(monthly_csv)
     q.RISK_LAMBDA=1.
     rows=[]
     candidates=list(itertools.combinations(range(len(q.TICKERS)),q.K))
@@ -28,11 +39,8 @@ def main():
                          equal_weight=float(actual.mean()),SPY=float(actual[q.TICKERS.index("SPY")])))
     returns=pd.DataFrame(rows).set_index("month")
     returns.to_csv(OUT/"monthly_realized_returns.csv")
-    wealth=(1+returns).cumprod()
-    wealth.to_csv(OUT/"classical_wealth.csv")
-    summary=pd.DataFrame({"total_return":wealth.iloc[-1]-1,
-                          "annualized_volatility":returns.std()*np.sqrt(12),
-                          "annualized_sharpe_rf_zero":returns.mean()/returns.std().replace(0,np.nan)*np.sqrt(12)})
+    wealth, summary = summarize_returns(returns)
+    wealth.to_csv(OUT/'classical_wealth.csv')
     summary.to_csv(OUT/"classical_backtest_summary.csv")
     ax=wealth.plot(title="Classical ETF selection: gross realized wealth (initial $1)",ylabel="Wealth ($)")
     ax.figure.tight_layout()
@@ -41,4 +49,6 @@ def main():
     print(summary.to_string(),flush=True)
 
 if __name__=="__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--monthly-csv', type=Path)
+    main(parser.parse_args().monthly_csv)
