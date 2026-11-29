@@ -68,3 +68,15 @@ All experiments use **Qiskit Aer simulation**, not physical quantum hardware. Ex
 - [Artifact manifest](docs/ARTIFACT_MANIFEST.md)
 
 Primary fields: date/decision/target month (calendar dates); ticker (identifier); adjusted close (currency/share); trailing returns and volatility (decimal); forecasts and realized returns (decimal); covariance (return squared); risk penalty (multiplier); algorithm scores and gaps (objective units); seed, evaluations, shots (counts); hit/win/convergence (boolean); runtime (seconds); SHA-256 (fingerprint). See the dictionary for additional output fields. Run the full test suite including `tests/test_qaoa_scaling.py`; the final extension originally verified six tests, not the whole notebook suite.
+
+## Reproduce the final extension
+
+Extract the original final-extension artifact (run 45393056795, artifact 14919457461). Pass the directory containing screening.csv, qaoa_trials.csv and monthly_prices.csv:
+
+```bash
+python -m pip install -r requirements-final-extension.txt
+python scripts/reproduce_final.py path/to/extracted/artifact
+python scripts/reproduce_final.py path/to/extracted/artifact --rerun
+```
+
+The first command after installation validates archived results and regenerates figures. The optional rerun uses the archived monthly prices and saves fresh results separately; simulator runtimes and outcomes may vary. It does not rerun all historical experiments. The full test command includes backtest arithmetic tests.
