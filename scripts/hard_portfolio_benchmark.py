@@ -1,8 +1,7 @@
 """Exploratory historical benchmark; no claims of quantum speedup."""
+import argparse
 import itertools
 import hashlib
-import math
-import time
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -16,9 +15,9 @@ RISKS = (1., 10., 100.)
 SEEDS = (0, 1, 2)
 TOL = 1e-8
 
-def main():
+def main(monthly_csv=None):
     OUT.mkdir(parents=True, exist_ok=True)
-    monthly = q.fetch_prices()
+    monthly = q.fetch_prices(monthly_csv)
     monthly.to_csv(OUT/"monthly_prices.csv")
     candidates = np.asarray(list(itertools.combinations(range(len(q.TICKERS)), q.K)))
     lookup = {tuple(c):i for i,c in enumerate(candidates)}
@@ -83,4 +82,6 @@ def main():
     print("Screened",len(frame),"cases; hard",int(frame.hard.sum()),"; QAOA trials",len(trials),flush=True)
 
 if __name__=="__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--monthly-csv', type=Path)
+    main(parser.parse_args().monthly_csv)
