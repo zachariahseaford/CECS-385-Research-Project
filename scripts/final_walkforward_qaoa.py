@@ -45,7 +45,14 @@ OUT = Path("results/final_walkforward")
 OUT.mkdir(parents=True, exist_ok=True)
 
 
-def fetch_prices():
+def fetch_prices(monthly_csv=None):
+    if monthly_csv is not None:
+        monthly = pd.read_csv(monthly_csv, index_col=0, parse_dates=True)
+        monthly = monthly.loc[:, list(TICKERS)].sort_index()
+        expected = pd.date_range('2018-01-31', '2024-06-30', freq='ME')
+        if not monthly.index.equals(expected) or not np.isfinite(monthly.to_numpy()).all() or (monthly <= 0).any().any():
+            raise ValueError('Archived monthly prices must contain every required month and positive finite prices')
+        return monthly
     raw = pd.read_csv(SOURCE, index_col="Date", parse_dates=True).sort_index()
     missing = [t for t in TICKERS if t not in raw]
     if missing:
@@ -160,8 +167,8 @@ def quantum(mu,cov,start,seed):
         "seconds":seconds,"valid_shots":sum(x[1] for x in samples)}
 
 
-def run(smoke=False):
-    monthly=fetch_prices()
+def run(smoke=False, monthly_csv=None):
+    monthly=fetch_prices(monthly_csv)
     months=TARGET_MONTHS[:1] if smoke else TARGET_MONTHS
     seeds=SEEDS[:1] if smoke else SEEDS
     spaced=tuple(map(int,np.linspace(0,len(TICKERS)-1,K,dtype=int)))
@@ -223,4 +230,6 @@ def run(smoke=False):
 if __name__=="__main__":
     ap=argparse.ArgumentParser()
     ap.add_argument("--smoke",action="store_true")
-    run(ap.parse_args().smoke)
+    ap.add_argument('--monthly-csv', type=Path)
+    args = ap.parse_args()
+    run(args.smoke, args.monthly_csv)
